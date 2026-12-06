@@ -21,12 +21,26 @@ Disponibilizar dados de projetos e tarefas por meio de uma API GraphQL em Node.j
 - Migrações realizadas:
 - Comprovante/testes:
 
-## Etapa 3 — Resolvers e mutations (a preencher)
+## Etapa 3 — Resolvers e mutations
 
 - Queries implementadas:
+  - `projetos`: lista todos os projetos, cada um com suas tarefas.
+  - `projeto(id: ID!)`: busca um projeto pelo id e retorna `null` se não existir.
+  - `status` e `projetoExemplo`: mantidas da base inicial.
+  - Resolvers de relação: `Projeto.tarefas` e `Tarefa.projeto`, que usam o dado já carregado quando existe ou consultam a camada de dados.
 - Mutations implementadas:
+  - `criarTarefa(projetoId: ID!, titulo: String!)`: cria uma tarefa não concluída em um projeto existente e retorna a tarefa criada.
+  - `alterarStatusTarefa(id: ID!, concluida: Boolean!)`: conclui (`true`) ou reabre (`false`) uma tarefa e retorna a tarefa atualizada.
 - Validações:
+  - O título da tarefa é limpo com `trim` e não pode ser vazio nem ter mais de 120 caracteres.
+  - Em `criarTarefa`, o projeto precisa existir.
+  - Em `alterarStatusTarefa`, a tarefa precisa existir.
 - Tratamento de erros:
+  - Os erros usam `GraphQLError` com mensagem legível em português e um código em `extensions.code`: `TITULO_INVALIDO`, `PROJETO_NAO_ENCONTRADO` e `TAREFA_NAO_ENCONTRADA`.
+  - A camada de dados retorna `null` quando não encontra um registro, e o resolver converte isso em erro GraphQL.
+- Arquitetura: os resolvers não acessam o banco diretamente. Eles recebem um repositório (`criarSchema(repositorio)`) que segue o contrato de `docs/CONTRATO_CAMADA_DE_DADOS.md`. Por enquanto é usado o repositório em memória (`src/data/repositorio-memoria.js`); a troca pelo repositório Prisma do Integrante 4 é feita em duas linhas no final do `schema.js`.
+- Testes: `tests/operacoes-graphql.test.js` tem 6 testes (query relacional, criar tarefa e consultar depois, concluir e reabrir, e os 3 casos de erro). Resultado real: os 6 passaram. Os 2 testes iniciais de `tests/schema.test.js` falharam após a alteração do `schema.js` (status: \_\_ — corrigido / em correção; atualizar).
+- Limitações: com o repositório em memória os dados não persistem ao reiniciar. A persistência depende da integração com o Prisma/PostgreSQL. Integração com o banco: pendente (atualizar quando concluída).
 
 ## Etapa 4 — Testes e resultados (a preencher)
 
