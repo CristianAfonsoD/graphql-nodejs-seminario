@@ -2,13 +2,13 @@
 
 Miniprojeto acadêmico da disciplina **WEB II**, desenvolvido para demonstrar o uso de **GraphQL no ecossistema Node.js**.
 
-> **Estado da entrega inicial (Integrante 1):** repositório organizado, API de exemplo com consultas de leitura, rota de saúde, documentação inicial e testes de schema. **O CRUD, o banco de dados persistente e o deploy público ainda não foram implementados nesta base.** A equipe deverá atualizar este README à medida que as etapas forem concluídas.
+> **Estado atual:** a base inicial (Integrante 1) foi ampliada com as **queries, mutations, validações e resolvers** (Integrante 5), que funcionam com um **repositório em memória**. **O banco de dados persistente (Prisma/PostgreSQL) e o deploy público ainda não foram integrados.** A equipe deve atualizar este README à medida que as etapas forem concluídas.
 
 ## 1. Tema e problema
 
 Um gerenciador de projetos precisa consultar projetos e suas tarefas relacionadas. Em uma API GraphQL, o cliente pode escolher quais campos deseja receber e consultar estruturas relacionadas em uma mesma operação.
 
-**Objetivo:** desenvolver uma API GraphQL em Node.js que permita consultar projetos e tarefas, adicionar tarefas e atualizar seu estado. A versão inicial já demonstra consultas tipadas e relacionadas, com **dados fixos apenas para demonstração**.
+**Objetivo:** desenvolver uma API GraphQL em Node.js que permita consultar projetos e tarefas, adicionar tarefas e atualizar seu estado.
 
 ## 2. Requisitos da apresentação
 
@@ -18,33 +18,38 @@ Um gerenciador de projetos precisa consultar projetos e suas tarefas relacionada
 
 ## 3. Tecnologias e métodos
 
-| Tecnologia | Uso atual ou planejado |
-| --- | --- |
-| Node.js | Execução do servidor — **presente** |
-| Express | Aplicação HTTP — **presente** |
-| GraphQL Yoga | Servidor GraphQL e GraphiQL — **presente** |
-| GraphQL | Schema tipado e consultas — **presente** |
-| Prisma | Persistência via ORM — **planejado** |
-| PostgreSQL | Banco de dados — **planejado** |
-| Plataforma de deploy | Publicação pública — **a definir** |
+| Tecnologia           | Uso atual ou planejado                            |
+| -------------------- | ------------------------------------------------- |
+| Node.js              | Execução do servidor — **presente**               |
+| Express              | Aplicação HTTP — **presente**                     |
+| GraphQL Yoga         | Servidor GraphQL e GraphiQL — **presente**        |
+| GraphQL              | Schema tipado, queries e mutations — **presente** |
+| Prisma               | Persistência via ORM — **planejado**              |
+| PostgreSQL           | Banco de dados — **planejado**                    |
+| Plataforma de deploy | Publicação pública — **a definir**                |
 
-As dependências utilizadas na base estão declaradas em `package.json`.
+As dependências utilizadas estão declaradas em `package.json`.
 
 ## 4. Estrutura dos arquivos
 
 ```text
 .
 ├── src/
-│   ├── app.js                # Express e GraphQL Yoga
-│   ├── server.js             # Inicialização do servidor
-│   └── graphql/
-│       └── schema.js         # Tipos e resolvers de demonstração
+│   ├── app.js                    # Express e GraphQL Yoga
+│   ├── server.js                 # Inicialização do servidor
+│   ├── graphql/
+│   │   └── schema.js             # Tipos, queries, mutations e resolvers
+│   └── data/
+│       └── repositorio-memoria.js  # Camada de dados provisória (em memória)
 ├── tests/
-│   └── schema.test.js        # Testes das consultas iniciais
+│   ├── schema.test.js            # Testes das consultas iniciais
+│   └── operacoes-graphql.test.js # Testes de queries e mutations
 ├── docs/
 │   ├── ROTEIRO_INTEGRANTE_1.md
 │   ├── DIVISAO_EQUIPE.md
-│   └── RELATO_IMPLEMENTACAO.md
+│   ├── RELATO_IMPLEMENTACAO.md
+│   ├── CONTRATO_CAMADA_DE_DADOS.md
+│   └── PARTE_INTEGRANTE_5.md
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -61,6 +66,7 @@ npm run dev
 ```
 
 Endereços locais:
+
 - GraphQL / GraphiQL: `http://localhost:4000/graphql`
 - Diagnóstico: `http://localhost:4000/health`
 
@@ -70,17 +76,15 @@ Execute os testes com:
 npm test
 ```
 
-## 6. Consultas já disponíveis na base
+## 6. Operações disponíveis
 
-### Verificar o servidor GraphQL
+### Consultas da base inicial
 
 ```graphql
 query {
   status
 }
 ```
-
-### Consultar um projeto de demonstração com tarefas
 
 ```graphql
 query {
@@ -96,7 +100,76 @@ query {
 }
 ```
 
-**Importante:** `projetoExemplo` utiliza dados fixos no código. Ainda não representa dados persistidos ou a implementação final da equipe.
+`projetoExemplo` usa dados fixos no código, apenas para demonstração.
+
+### Listar projetos com tarefas
+
+```graphql
+query {
+  projetos {
+    id
+    nome
+    tarefas {
+      id
+      titulo
+      concluida
+    }
+  }
+}
+```
+
+### Buscar um projeto (retorna `null` se não existir)
+
+```graphql
+query {
+  projeto(id: "1") {
+    nome
+    tarefas {
+      titulo
+      concluida
+    }
+  }
+}
+```
+
+### Criar tarefa
+
+```graphql
+mutation {
+  criarTarefa(projetoId: "1", titulo: "Gravar demonstração") {
+    id
+    titulo
+    concluida
+    projeto {
+      nome
+    }
+  }
+}
+```
+
+### Concluir ou reabrir tarefa
+
+```graphql
+mutation {
+  alterarStatusTarefa(id: "1", concluida: true) {
+    id
+    titulo
+    concluida
+  }
+}
+```
+
+### Erros tratados
+
+Os erros retornam mensagem legível e um código em `extensions.code`:
+
+| Código                   | Quando ocorre                                |
+| ------------------------ | -------------------------------------------- |
+| `TITULO_INVALIDO`        | título vazio ou com mais de 120 caracteres   |
+| `PROJETO_NAO_ENCONTRADO` | `criarTarefa` com projeto inexistente        |
+| `TAREFA_NAO_ENCONTRADA`  | `alterarStatusTarefa` com tarefa inexistente |
+
+**Importante:** enquanto o repositório em memória estiver em uso, os dados **não persistem** ao reiniciar a aplicação.
 
 ## 7. Funcionalidades planejadas pela equipe
 
@@ -104,25 +177,27 @@ query {
 - [x] Schema inicial e consulta de demonstração.
 - [x] Testes iniciais do schema.
 - [ ] Modelo de dados persistente: Projetos e Tarefas.
-- [ ] Consultar lista real de projetos e tarefas relacionadas.
-- [ ] Mutation para criar tarefas.
-- [ ] Mutation para alterar o estado de uma tarefa.
-- [ ] Validação e tratamento de erros.
+- [ ] Consultar lista real de projetos e tarefas (query `projetos` implementada com dados em memória; falta integrar ao banco).
+- [x] Mutation para criar tarefas (com dados em memória).
+- [x] Mutation para alterar o estado de uma tarefa (com dados em memória).
+- [x] Validação e tratamento de erros nas mutations.
 - [ ] Testes de integração com persistência.
 - [ ] Deploy público e verificação do endpoint publicado.
 - [ ] Evidências da apresentação e testes finais.
 
 ## 8. Relato de implementação
 
-O trabalho foi iniciado com a estrutura de um projeto Node.js em módulos ES. O Express recebe as requisições HTTP, e o GraphQL Yoga disponibiliza o endpoint `/graphql` e o ambiente interativo GraphiQL. O schema inicial define os tipos `Projeto` e `Tarefa` e expõe as consultas `status` e `projetoExemplo`, resolvidas em memória. O endpoint `/health` permite verificar o servidor sem utilizar GraphQL.
+O trabalho foi iniciado com a estrutura de um projeto Node.js em módulos ES. O Express recebe as requisições HTTP, e o GraphQL Yoga disponibiliza o endpoint `/graphql` e o ambiente interativo GraphiQL. O endpoint `/health` permite verificar o servidor sem utilizar GraphQL.
 
-Essa etapa fornece uma base para que os demais integrantes implementem persistência, operações de escrita, testes mais completos e deploy. O histórico detalhado e os resultados devem ser atualizados em [`docs/RELATO_IMPLEMENTACAO.md`](docs/RELATO_IMPLEMENTACAO.md).
+Na etapa de resolvers e mutations, o schema foi ampliado: os tipos `Projeto` e `Tarefa` ganharam relação nos dois sentidos, e foram adicionadas as queries `projetos` e `projeto(id)` e as mutations `criarTarefa` e `alterarStatusTarefa`, com validação do título e de existência de projeto e tarefa. Os resolvers não acessam o banco diretamente: recebem um repositório (`criarSchema(repositorio)`) que segue o contrato descrito em [`docs/CONTRATO_CAMADA_DE_DADOS.md`](docs/CONTRATO_CAMADA_DE_DADOS.md). Por enquanto é usado um repositório em memória; quando a camada Prisma estiver pronta, basta trocá-lo no final de `src/graphql/schema.js`.
+
+O histórico detalhado e os resultados estão em [`docs/RELATO_IMPLEMENTACAO.md`](docs/RELATO_IMPLEMENTACAO.md).
 
 ## 9. Resultados alcançados
 
-**Na base inicial:** projeto configurado com endpoints `/graphql` e `/health`, schema e dados demonstrativos, além de testes automatizados do schema. Os resultados finais de integração e deploy ainda não estão disponíveis nesta versão inicial.
-
-**Pendente para a entrega:** registrar aqui os resultados reais dos testes da equipe, a demonstração com banco e o endereço público.
+- Endpoints `/graphql` e `/health` funcionando localmente.
+- Queries e mutations implementadas e cobertas por 6 testes automatizados em `tests/operacoes-graphql.test.js`, que passaram na execução local.
+- **Pendente:** integração com banco de dados, demonstração com persistência e endereço público.
 
 ## 10. Deploy
 
