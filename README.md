@@ -240,9 +240,11 @@ npx prisma migrate dev
 npx prisma db seed
 ```
 
-### 3. Camada de acesso a dados (`src/repositories/projetoRepository.js`)
-Funções disponibilizadas para os resolvers GraphQL:
+### 3. Camada de acesso a dados (`src/data/repositorio-prisma.js`)
+Exporta `repositorioPrisma` seguindo o contrato em `docs/CONTRATO_CAMADA_DE_DADOS.md`:
 - `listarProjetos()` — retorna todos os projetos com suas tarefas relacionadas.
-- `buscarProjetoPorId(id)` — retorna um projeto específico pelo ID.
-- `criarTarefa({ projetoId, titulo })` — cria uma tarefa vinculada a um projeto existente.
-- `alterarStatusTarefa({ id, concluida })` — atualiza o status (`concluida`) de uma tarefa.
+- `buscarProjetoPorId(id)` — retorna um projeto específico pelo ID ou `null`.
+- `listarTarefasDoProjeto(projetoId)` — retorna as tarefas de um projeto.
+- `buscarTarefaPorId(id)` — retorna uma tarefa pelo ID ou `null`.
+- `criarTarefa({ projetoId, titulo })` — cria uma tarefa com `concluida: false`.
+- `atualizarConcluidaTarefa(id, concluida)` — atualiza o status de uma tarefa ou retorna `null`.
