@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Projeto {
+  id      Int      @id @default(autoincrement())
+  nome    String
+  tarefas Tarefa[]
+
+  @@map("projetos")
+}
+
+model Tarefa {
+  id        Int     @id @default(autoincrement())
+  titulo    String
+  concluida Boolean @default(false)
+  projetoId Int     @map("projeto_id")
+  projeto   Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@map("tarefas")
+}

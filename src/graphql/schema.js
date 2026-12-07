@@ -1,14 +1,8 @@
-// src/graphql/schema.js
-// Integrante 5 — schema, queries, mutations e resolvers.
-//
-// Os resolvers NÃO acessam o banco diretamente: recebem um "repositório"
-// (camada de dados do Integrante 4). Contrato em docs/CONTRATO_CAMADA_DE_DADOS.md.
-// Por padrão usa o repositório em memória; quando o Integrante 4 entregar o Prisma,
-// basta trocar a linha marcada com "TROCAR AQUI" no final do arquivo.
+// Schema, queries, mutations e resolvers GraphQL.
+// Os resolvers dependem apenas do contrato da camada de dados.
 
 import { createSchema } from "graphql-yoga";
 import { GraphQLError } from "graphql";
-import { criarRepositorioMemoria } from "../data/repositorio-memoria.js";
 
 export const typeDefs = /* GraphQL */ `
   type Projeto {
@@ -25,20 +19,14 @@ export const typeDefs = /* GraphQL */ `
   }
 
   type Query {
-    "Verificação simples de que a API está de pé (já existia na base)."
     status: String!
-    "Exemplo fixo da base inicial (mantido para não quebrar os testes iniciais)."
     projetoExemplo: Projeto!
-    "Lista todos os projetos, com suas tarefas."
     projetos: [Projeto!]!
-    "Busca um projeto pelo id; retorna null se não existir."
     projeto(id: ID!): Projeto
   }
 
   type Mutation {
-    "Cria uma tarefa (não concluída) dentro de um projeto existente."
     criarTarefa(projetoId: ID!, titulo: String!): Tarefa!
-    "Conclui (true) ou reabre (false) uma tarefa existente."
     alterarStatusTarefa(id: ID!, concluida: Boolean!): Tarefa!
   }
 `;
@@ -52,7 +40,7 @@ function erro(mensagem, code) {
 export function criarResolvers(repositorio) {
   return {
     Query: {
-      status: () => "API GraphQL inicial em funcionamento",
+      status: () => "API GraphQL em funcionamento",
       projetoExemplo: () => ({
         id: "1",
         nome: "Seminário GraphQL",
@@ -61,23 +49,18 @@ export function criarResolvers(repositorio) {
           { id: "2", titulo: "Definir schema GraphQL", concluida: true },
         ],
       }),
-
       projetos: () => repositorio.listarProjetos(),
-      projeto: (_, { id }) => repositorio.buscarProjetoPorId(id),
+      projeto: (_parent, { id }) => repositorio.buscarProjetoPorId(id),
     },
 
     Mutation: {
-      criarTarefa: async (_, { projetoId, titulo }) => {
+      criarTarefa: async (_parent, { projetoId, titulo }) => {
         const tituloLimpo = titulo.trim();
-        if (!tituloLimpo) {
+        if (!tituloLimpo || tituloLimpo.length > TITULO_MAX) {
           throw erro(
-            "O título da tarefa não pode ser vazio.",
-            "TITULO_INVALIDO",
-          );
-        }
-        if (tituloLimpo.length > TITULO_MAX) {
-          throw erro(
-            `O título deve ter no máximo ${TITULO_MAX} caracteres.`,
+            !tituloLimpo
+              ? "O título da tarefa não pode ser vazio."
+              : `O título deve ter no máximo ${TITULO_MAX} caracteres.`,
             "TITULO_INVALIDO",
           );
         }
@@ -93,7 +76,7 @@ export function criarResolvers(repositorio) {
         return repositorio.criarTarefa({ projetoId, titulo: tituloLimpo });
       },
 
-      alterarStatusTarefa: async (_, { id, concluida }) => {
+      alterarStatusTarefa: async (_parent, { id, concluida }) => {
         const tarefa = await repositorio.buscarTarefaPorId(id);
         if (!tarefa) {
           throw erro(
@@ -101,12 +84,11 @@ export function criarResolvers(repositorio) {
             "TAREFA_NAO_ENCONTRADA",
           );
         }
+
         return repositorio.atualizarConcluidaTarefa(id, concluida);
       },
     },
 
-    // Resolvers de relação: usam o dado já carregado quando existir
-    // (ex.: Prisma `include`), senão buscam na camada de dados.
     Projeto: {
       tarefas: (projeto) =>
         projeto.tarefas ?? repositorio.listarTarefasDoProjeto(projeto.id),
@@ -121,8 +103,3 @@ export function criarResolvers(repositorio) {
 export function criarSchema(repositorio) {
   return createSchema({ typeDefs, resolvers: criarResolvers(repositorio) });
 }
-
-// TROCAR AQUI quando o Integrante 4 entregar o Prisma:
-//   import { repositorioPrisma } from '../data/repositorio-prisma.js';
-//   export const schema = criarSchema(repositorioPrisma);
-export const schema = criarSchema(criarRepositorioMemoria());
