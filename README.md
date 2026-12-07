@@ -219,3 +219,32 @@ A divisão proposta está em [`docs/DIVISAO_EQUIPE.md`](docs/DIVISAO_EQUIPE.md).
 ## 13. Observação sobre credenciais
 
 Nunca incluir senhas, tokens, banco de dados ou credenciais de administrador no repositório público. Se a atividade exigir uma conta de teste com permissão total, fornecer os dados pelo canal indicado pelo professor e usar somente credenciais criadas para a demonstração.
+
+---
+
+## Configuração do Banco de Dados (PostgreSQL + Prisma)
+
+### 1. Variáveis de ambiente
+Crie um arquivo `.env` na raiz do projeto baseado no `.env.example` e informe a `DATABASE_URL` do PostgreSQL de desenvolvimento:
+
+```env
+PORT=4000
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/graphql_seminario?schema=public"
+```
+
+### 2. Migrações e dados iniciais (Seed)
+Com o PostgreSQL em execução, aplique as migrações e popule o banco com os dados iniciais:
+
+```bash
+npx prisma migrate dev
+npx prisma db seed
+```
+
+### 3. Camada de acesso a dados (`src/data/repositorio-prisma.js`)
+Exporta `repositorioPrisma` seguindo o contrato em `docs/CONTRATO_CAMADA_DE_DADOS.md`:
+- `listarProjetos()` — retorna todos os projetos com suas tarefas relacionadas.
+- `buscarProjetoPorId(id)` — retorna um projeto específico pelo ID ou `null`.
+- `listarTarefasDoProjeto(projetoId)` — retorna as tarefas de um projeto.
+- `buscarTarefaPorId(id)` — retorna uma tarefa pelo ID ou `null`.
+- `criarTarefa({ projetoId, titulo })` — cria uma tarefa com `concluida: false`.
+- `atualizarConcluidaTarefa(id, concluida)` — atualiza o status de uma tarefa ou retorna `null`.
