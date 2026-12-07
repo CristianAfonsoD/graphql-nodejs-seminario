@@ -3,16 +3,34 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Base inicial para seminario GraphQL no ecossistema Node.js",
-  "engines": { "node": ">=22" },
+  "description": "API GraphQL de projetos e tarefas com Node.js, Express, Prisma e PostgreSQL",
+  "engines": {
+    "node": ">=22.12.0 <23 || >=24.0.0 <25"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "db:setup": "npm run db:generate && npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "graphql": "^16.11.0",
-    "graphql-yoga": "^6.1.1"
+    "graphql-yoga": "^6.1.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   }
 }

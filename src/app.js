@@ -1,18 +1,22 @@
-import express from 'express';
-import { createYoga } from 'graphql-yoga';
-import { schema } from './graphql/schema.js';
+import express from "express";
+import { createYoga } from "graphql-yoga";
 
-export const app = express();
+export function criarApp(schema) {
+  if (!schema) {
+    throw new Error("O schema GraphQL precisa ser informado ao criar a aplicação.");
+  }
 
-// Endpoint HTTP de diagnóstico, independente da API GraphQL.
-app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', projeto: 'seminario-graphql-node' });
-});
+  const app = express();
+  app.get("/health", (_req, res) => {
+    res.status(200).json({ status: "ok", projeto: "seminario-graphql-node" });
+  });
 
-const yoga = createYoga({
-  schema,
-  graphqlEndpoint: '/graphql',
-  graphiql: true,
-});
+  const yoga = createYoga({
+    schema,
+    graphqlEndpoint: "/graphql",
+    graphiql: true,
+  });
 
-app.use(yoga.graphqlEndpoint, yoga);
+  app.use(yoga.graphqlEndpoint, yoga);
+  return app;
+}

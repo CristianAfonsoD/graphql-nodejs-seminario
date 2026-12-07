@@ -1,108 +1,95 @@
 # Gerenciador de Projetos e Tarefas — GraphQL com Node.js
 
-Miniprojeto acadêmico da disciplina **WEB II**, desenvolvido para demonstrar o uso de **GraphQL no ecossistema Node.js**.
+Miniprojeto acadêmico da disciplina **WEB II**, desenvolvido para demonstrar GraphQL no ecossistema Node.js, com Express, GraphQL Yoga, Prisma ORM e PostgreSQL.
 
-> **Estado atual:** a base inicial (Integrante 1) foi ampliada com as **queries, mutations, validações e resolvers** (Integrante 5), que funcionam com um **repositório em memória**. **O banco de dados persistente (Prisma/PostgreSQL) e o deploy público ainda não foram integrados.** A equipe deve atualizar este README à medida que as etapas forem concluídas.
+## Estado da implementação
 
-## 1. Tema e problema
+A API disponibiliza consultas de projetos e tarefas, criação de tarefas e alteração do status de conclusão. Os resolvers usam uma camada de repositório; o aplicativo pode usar o repositório em memória para testes ou Prisma/PostgreSQL para persistência real.
 
-Um gerenciador de projetos precisa consultar projetos e suas tarefas relacionadas. Em uma API GraphQL, o cliente pode escolher quais campos deseja receber e consultar estruturas relacionadas em uma mesma operação.
+- **API pública:** https://graphql-nodejs-seminario-api.onrender.com
+- **Health check:** https://graphql-nodejs-seminario-api.onrender.com/health
+- **GraphQL/GraphiQL:** https://graphql-nodejs-seminario-api.onrender.com/graphql
+- **Painel Render:** https://dashboard.render.com/web/srv-dcbejvuk1f9s73c5i8b0
 
-**Objetivo:** desenvolver uma API GraphQL em Node.js que permita consultar projetos e tarefas, adicionar tarefas e atualizar seu estado.
+O serviço Render já existia antes da integração de Prisma. Para considerar o deploy com persistência concluído, integre este código à branch `main`, configure `DATABASE_URL` no serviço e valide a persistência após reiniciar a aplicação. O banco gratuito de demonstração expira em 06/01/2027; veja `docs/DEPLOY_RENDER.md`.
 
-## 2. Requisitos da apresentação
+## 1. Requisitos
 
-- **Entrega:** 07/12/2026 — repositório GitHub público, README com relato de implementação e link do deploy.
-- **Apresentação:** 08/12/2026 — máximo de 15 minutos para a equipe.
-- Exibir definição, relevância, comparação com REST, aplicações de mercado, problema, métodos, resultados e conclusão.
+- Node.js **22.23.5** (versão fixada em `.node-version`) ou Node.js **24.0.0 ou superior na linha 24.x**.
+- npm.
+- PostgreSQL para executar com persistência Prisma.
 
-## 3. Tecnologias e métodos
+> Prisma ORM 7 estável documenta suporte às linhas 20, 22 e 24, mas ainda não lista Node 26 como versão oficialmente suportada. Por isso, o projeto fixa Node 22.23.5 e executa CI nas versões 22.23.5 e 24.23.0.
 
-| Tecnologia           | Uso atual ou planejado                            |
-| -------------------- | ------------------------------------------------- |
-| Node.js              | Execução do servidor — **presente**               |
-| Express              | Aplicação HTTP — **presente**                     |
-| GraphQL Yoga         | Servidor GraphQL e GraphiQL — **presente**        |
-| GraphQL              | Schema tipado, queries e mutations — **presente** |
-| Prisma               | Persistência via ORM — **planejado**              |
-| PostgreSQL           | Banco de dados — **planejado**                    |
-| Plataforma de deploy | Publicação pública — **a definir**                |
+## 2. Instalação local
 
-As dependências utilizadas estão declaradas em `package.json`.
-
-## 4. Estrutura dos arquivos
-
-```text
-.
-├── src/
-│   ├── app.js                    # Express e GraphQL Yoga
-│   ├── server.js                 # Inicialização do servidor
-│   ├── graphql/
-│   │   └── schema.js             # Tipos, queries, mutations e resolvers
-│   └── data/
-│       └── repositorio-memoria.js  # Camada de dados provisória (em memória)
-├── tests/
-│   ├── schema.test.js            # Testes das consultas iniciais
-│   └── operacoes-graphql.test.js # Testes de queries e mutations
-├── docs/
-│   ├── ROTEIRO_INTEGRANTE_1.md
-│   ├── DIVISAO_EQUIPE.md
-│   ├── RELATO_IMPLEMENTACAO.md
-│   ├── CONTRATO_CAMADA_DE_DADOS.md
-│   └── PARTE_INTEGRANTE_5.md
-├── .env.example
-├── .gitignore
-├── package.json
-└── README.md
-```
-
-## 5. Como executar localmente
-
-Pré-requisito: **Node.js 22 ou superior** e npm.
+Clone o repositório, entre na pasta e instale as dependências:
 
 ```bash
+git clone https://github.com/CristianAfonsoD/graphql-nodejs-seminario.git
+cd graphql-nodejs-seminario
 npm install
+```
+
+> Na primeira instalação após alterar `package.json`, use `npm install` para gerar/atualizar `package-lock.json`. Depois que o arquivo estiver versionado, `npm ci` reproduz a instalação.
+
+Gere o Prisma Client:
+
+```bash
+npm run db:generate
+```
+
+## 3. Executar sem banco (modo memória)
+
+Sem um `.env` configurado, o schema usa o repositório em memória. Para forçar esse modo, defina `GRAPHQL_REPOSITORY=memory`.
+
+```bash
 npm run dev
 ```
 
 Endereços locais:
 
-- GraphQL / GraphiQL: `http://localhost:4000/graphql`
+- GraphQL/GraphiQL: `http://localhost:4000/graphql`
 - Diagnóstico: `http://localhost:4000/health`
 
-Execute os testes com:
+Os dados em memória são temporários e reiniciam com o processo.
+
+## 4. Executar com PostgreSQL e Prisma
+
+1. Copie `.env.example` para `.env`.
+2. Ajuste `DATABASE_URL` com a URL do seu PostgreSQL local.
+3. Confirme `GRAPHQL_REPOSITORY=prisma`.
+4. Gere o cliente, aplique migrations e rode o seed:
+
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+```
+
+5. Inicie a API:
+
+```bash
+npm start
+```
+
+Com `GRAPHQL_REPOSITORY=prisma`, as queries e mutations utilizam o PostgreSQL. O seed cadastra os projetos `Seminário WEB II - GraphQL` e `Sistema Vitrine Acadêmica`, com tarefas iniciais. O seed verifica a existência dos projetos antes de inseri-los novamente.
+
+**Nunca** coloque `.env`, senhas ou a connection string real no Git. O `.gitignore` já exclui `.env`; somente `.env.example` deve ser versionado.
+
+## 5. Testes automatizados
 
 ```bash
 npm test
 ```
 
-## 6. Operações disponíveis
+Os testes de schema, operações GraphQL, integração HTTP e contrato do repositório Prisma são isolados do banco real. Assim, `npm test` não cria nem altera dados em um banco de desenvolvimento ou produção.
 
-### Consultas da base inicial
+Para verificar a persistência real, use um PostgreSQL de teste separado, rode migrations/seed e faça uma validação manual: crie uma tarefa, reinicie a API e consulte o projeto novamente. Não execute testes destrutivos no banco do Render usado pela demonstração.
 
-```graphql
-query {
-  status
-}
-```
+## 6. Operações GraphQL
 
-```graphql
-query {
-  projetoExemplo {
-    id
-    nome
-    tarefas {
-      id
-      titulo
-      concluida
-    }
-  }
-}
-```
-
-`projetoExemplo` usa dados fixos no código, apenas para demonstração.
-
-### Listar projetos com tarefas
+### Listar projetos e tarefas
 
 ```graphql
 query {
@@ -118,21 +105,19 @@ query {
 }
 ```
 
-### Buscar um projeto (retorna `null` se não existir)
+### Buscar um projeto
 
 ```graphql
 query {
   projeto(id: "1") {
+    id
     nome
-    tarefas {
-      titulo
-      concluida
-    }
+    tarefas { id titulo concluida }
   }
 }
 ```
 
-### Criar tarefa
+### Criar uma tarefa
 
 ```graphql
 mutation {
@@ -140,14 +125,12 @@ mutation {
     id
     titulo
     concluida
-    projeto {
-      nome
-    }
+    projeto { id nome }
   }
 }
 ```
 
-### Concluir ou reabrir tarefa
+### Concluir ou reabrir uma tarefa
 
 ```graphql
 mutation {
@@ -161,61 +144,75 @@ mutation {
 
 ### Erros tratados
 
-Os erros retornam mensagem legível e um código em `extensions.code`:
+| Código | Quando ocorre |
+|---|---|
+| `TITULO_INVALIDO` | Título vazio ou com mais de 120 caracteres |
+| `PROJETO_NAO_ENCONTRADO` | `criarTarefa` recebe projeto inexistente |
+| `TAREFA_NAO_ENCONTRADA` | `alterarStatusTarefa` recebe tarefa inexistente |
 
-| Código                   | Quando ocorre                                |
-| ------------------------ | -------------------------------------------- |
-| `TITULO_INVALIDO`        | título vazio ou com mais de 120 caracteres   |
-| `PROJETO_NAO_ENCONTRADO` | `criarTarefa` com projeto inexistente        |
-| `TAREFA_NAO_ENCONTRADA`  | `alterarStatusTarefa` com tarefa inexistente |
+As queries `status` e `projetoExemplo` foram mantidas para compatibilidade com a base inicial.
 
-**Importante:** enquanto o repositório em memória estiver em uso, os dados **não persistem** ao reiniciar a aplicação.
+## 7. Arquitetura
 
-## 7. Funcionalidades planejadas pela equipe
+```text
+src/
+├── app.js
+├── server.js
+├── graphql/
+│   ├── schema.js
+│   └── activeSchema.js
+├── database/
+│   └── prismaClient.js
+└── data/
+    ├── repositorio-memoria.js
+    ├── repositorio-prisma.js
+    └── repositorio-prisma-runtime.js
 
-- [x] Estrutura básica Node.js + Express + GraphQL Yoga.
-- [x] Schema inicial e consulta de demonstração.
-- [x] Testes iniciais do schema.
-- [ ] Modelo de dados persistente: Projetos e Tarefas.
-- [ ] Consultar lista real de projetos e tarefas (query `projetos` implementada com dados em memória; falta integrar ao banco).
-- [x] Mutation para criar tarefas (com dados em memória).
-- [x] Mutation para alterar o estado de uma tarefa (com dados em memória).
-- [x] Validação e tratamento de erros nas mutations.
-- [ ] Testes de integração com persistência.
-- [ ] Deploy público e verificação do endpoint publicado.
-- [ ] Evidências da apresentação e testes finais.
+prisma/
+├── schema.prisma
+├── seed.js
+└── migrations/
+```
 
-## 8. Relato de implementação
+O contrato de dados está em `docs/CONTRATO_CAMADA_DE_DADOS.md`. Os resolvers não acessam o banco diretamente; o `activeSchema.js` seleciona Prisma quando `GRAPHQL_REPOSITORY=prisma` e memória caso contrário.
 
-O trabalho foi iniciado com a estrutura de um projeto Node.js em módulos ES. O Express recebe as requisições HTTP, e o GraphQL Yoga disponibiliza o endpoint `/graphql` e o ambiente interativo GraphiQL. O endpoint `/health` permite verificar o servidor sem utilizar GraphQL.
+## 8. Deploy no Render
 
-Na etapa de resolvers e mutations, o schema foi ampliado: os tipos `Projeto` e `Tarefa` ganharam relação nos dois sentidos, e foram adicionadas as queries `projetos` e `projeto(id)` e as mutations `criarTarefa` e `alterarStatusTarefa`, com validação do título e de existência de projeto e tarefa. Os resolvers não acessam o banco diretamente: recebem um repositório (`criarSchema(repositorio)`) que segue o contrato descrito em [`docs/CONTRATO_CAMADA_DE_DADOS.md`](docs/CONTRATO_CAMADA_DE_DADOS.md). Por enquanto é usado um repositório em memória; quando a camada Prisma estiver pronta, basta trocá-lo no final de `src/graphql/schema.js`.
+A configuração versionada está em `render.yaml`:
 
-O histórico detalhado e os resultados estão em [`docs/RELATO_IMPLEMENTACAO.md`](docs/RELATO_IMPLEMENTACAO.md).
+- `npm ci` instala as dependências;
+- `npm run db:generate` gera Prisma Client;
+- `npm run db:migrate` aplica as migrations;
+- `npm run db:seed` insere os dados iniciais;
+- `npm start` inicia o servidor;
+- `/health` é o endpoint de health check.
 
-## 9. Resultados alcançados
+No painel do serviço, configure `NODE_ENV=production`, `GRAPHQL_REPOSITORY=prisma` e `DATABASE_URL` com a **Internal Database URL** do PostgreSQL do Render. Não registre o valor no repositório.
 
-- Endpoints `/graphql` e `/health` funcionando localmente.
-- Queries e mutations implementadas e cobertas por 6 testes automatizados em `tests/operacoes-graphql.test.js`, que passaram na execução local.
-- **Pendente:** integração com banco de dados, demonstração com persistência e endereço público.
+Veja o passo a passo e as limitações do plano gratuito em `docs/DEPLOY_RENDER.md`.
 
-## 10. Deploy
+## 9. Demonstração
 
-**URL pública:** pendente de publicação pela equipe.
+O roteiro de consulta, criação, alteração de status e verificação de persistência está em `docs/EXEMPLOS_DEMONSTRACAO.md`. Para comprovar persistência, crie uma tarefa, reinicie o serviço e consulte a mesma tarefa novamente.
 
-Quando a publicação for concluída, substituir esta observação pela URL real e testar as operações de consulta e escrita no ambiente publicado.
+## 10. Documentação da equipe
 
-## 11. Integrantes e responsabilidades
+- `docs/REQUISITOS_E_CONTRATO.md` — problema, casos de uso, contrato e comparação REST x GraphQL.
+- `docs/CONTRATO_CAMADA_DE_DADOS.md` — métodos esperados pelos resolvers.
+- `docs/RELATO_IMPLEMENTACAO.md` — histórico, testes, deploy e limitações.
+- `docs/EXEMPLOS_DEMONSTRACAO.md` — roteiro para GraphiQL.
 
-A divisão proposta está em [`docs/DIVISAO_EQUIPE.md`](docs/DIVISAO_EQUIPE.md). Confirmar nomes e atividades antes da entrega.
+## 11. Segurança e limitações
+
+- Não versionar secrets, tokens ou `.env`.
+- Não apontar testes automatizados para o banco público.
+- O PostgreSQL Free do Render é temporário: expira após 30 dias, tem limite de 1 GB e não oferece backups. Não é adequado para dados permanentes.
+- O Node 26 não é usado pelo pipeline de produção enquanto a aplicação estiver na linha estável do Prisma ORM 7.
 
 ## 12. Referências técnicas
 
 - [GraphQL — documentação oficial](https://graphql.org/learn/)
 - [GraphQL Yoga — documentação](https://the-guild.dev/graphql/yoga-server/docs)
-- [GraphQL Yoga com Express](https://the-guild.dev/graphql/yoga-server/docs/integrations/integration-with-express)
 - [Node.js — documentação](https://nodejs.org/docs/latest/api/)
-
-## 13. Observação sobre credenciais
-
-Nunca incluir senhas, tokens, banco de dados ou credenciais de administrador no repositório público. Se a atividade exigir uma conta de teste com permissão total, fornecer os dados pelo canal indicado pelo professor e usar somente credenciais criadas para a demonstração.
+- [Prisma ORM 7 — documentação](https://www.prisma.io/docs/orm/v7)
+- [Render — documentação](https://render.com/docs)

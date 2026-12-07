@@ -1,31 +1,29 @@
 # Contrato da camada de dados (Integrante 5 → Integrante 4)
 
-Os resolvers GraphQL chamam **apenas** as funções abaixo. Todas são `async`.
-Implementação de referência: `src/data/repositorio-memoria.js`.
-Arquivo esperado do Integrante 4: `src/data/repositorio-prisma.js`, exportando `repositorioPrisma` com este mesmo formato.
+Os resolvers GraphQL chamam apenas os métodos abaixo. Todas as funções são assíncronas. Existem duas implementações com o mesmo contrato:
 
-| Função                                    | Retorno                                          |
-| ----------------------------------------- | ------------------------------------------------ |
-| `listarProjetos()`                        | `[{ id, nome, tarefas: [...] }]`                 |
-| `buscarProjetoPorId(id)`                  | `{ id, nome, tarefas }` ou `null` se não existir |
-| `listarTarefasDoProjeto(projetoId)`       | `[{ id, projetoId, titulo, concluida }]`         |
-| `buscarTarefaPorId(id)`                   | `{ id, projetoId, titulo, concluida }` ou `null` |
-| `criarTarefa({ projetoId, titulo })`      | tarefa criada, com `concluida: false`            |
-| `atualizarConcluidaTarefa(id, concluida)` | tarefa atualizada (ou `null` se não existir)     |
+- `src/data/repositorio-memoria.js` — isolamento e testes sem PostgreSQL.
+- `src/data/repositorio-prisma.js` — implementação com Prisma ORM/PostgreSQL.
 
-## Regras importantes
+| Função | Retorno |
+|---|---|
+| `listarProjetos()` | `[{ id, nome, tarefas: [...] }]` |
+| `buscarProjetoPorId(id)` | `{ id, nome, tarefas }` ou `null` se não existir |
+| `listarTarefasDoProjeto(projetoId)` | `[{ id, projetoId, titulo, concluida }]` |
+| `buscarTarefaPorId(id)` | `{ id, projetoId, titulo, concluida }` ou `null` |
+| `criarTarefa({ projetoId, titulo })` | tarefa criada, com `concluida: false` |
+| `atualizarConcluidaTarefa(id, concluida)` | tarefa atualizada ou `null` se não existir |
 
-1. **Retornar `null` quando não achar** (não lançar exceção): o resolver converte isso em erro GraphQL legível.
-2. **IDs chegam como string** (tipo `ID` do GraphQL). Se o Prisma usar `Int`, converta dentro do repositório (`Number(id)`).
-3. Cada tarefa deve trazer `projetoId`. Usar `include: { tarefas: true }` em `listarProjetos` evita consultas extras (os resolvers aproveitam `projeto.tarefas` se vier preenchido).
-4. A validação de título (vazio, máximo 120 caracteres) e a checagem de projeto existente ficam no resolver; o repositório só grava.
-5. Campos devem ter exatamente os nomes: `id`, `nome`, `titulo`, `concluida`, `projetoId`. Se o modelo Prisma usar outros nomes, mapeie dentro do repositório.
+## Regras
 
-## Como ligar ao banco
+1. Retornar `null` quando não encontrar projeto/tarefa; o resolver transforma a ausência em erro GraphQL legível.
+2. IDs chegam como string (tipo GraphQL `ID`). O repositório Prisma converte para `Int` e volta a expor os IDs como string.
+3. Cada tarefa expõe `projetoId`. `listarProjetos` e `buscarProjetoPorId` carregam tarefas relacionadas para evitar consultas extras.
+4. Validação do título (vazio e máximo de 120 caracteres) e existência do projeto ficam no resolver. O repositório executa a persistência.
+5. Campos públicos devem manter os nomes `id`, `nome`, `titulo`, `concluida` e `projetoId`, mesmo que o modelo do banco use nomes mapeados.
 
-Em `src/graphql/schema.js`, trocar as duas últimas linhas por:
+## Seleção da implementação
 
-```js
-import { repositorioPrisma } from "../data/repositorio-prisma.js";
-export const schema = criarSchema(repositorioPrisma);
-```
+`src/graphql/activeSchema.js` usa o repositório em memória por padrão. Para usar PostgreSQL, configure `GRAPHQL_REPOSITORY=prisma` e `DATABASE_URL`; o módulo carrega `src/data/repositorio-prisma-runtime.js`, que cria o cliente e injeta-o em `criarRepositorioPrisma()`.
+
+Os testes de operações criam explicitamente um repositório em memória. Os testes unitários do repositório Prisma utilizam um cliente falso, sem executar comandos de escrita em um banco real.
