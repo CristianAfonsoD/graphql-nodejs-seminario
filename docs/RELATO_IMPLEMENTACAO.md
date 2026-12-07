@@ -44,10 +44,11 @@ Disponibilizar dados de projetos e tarefas por meio de uma API GraphQL em Node.j
 
 ## Etapa 4 — Testes e resultados (a preencher)
 
-- Comandos executados:
-- Testes aprovados:
-- Evidências de funcionamento:
-- Limitações conhecidas:
+- Comandos executados (07/12/2026, Node.js 22): `npm ci` e `npm test`.
+- Testes aprovados: 16 de 16, sem falhas (2 iniciais, 6 das operações e 8 de integração HTTP em `tests/integracao-http.test.js`).
+- Evidências de funcionamento: `/health` responde 200; a query relacional retorna projetos com tarefas; uma tarefa criada e concluída aparece assim na consulta seguinte; projeto inexistente gera `PROJETO_NAO_ENCONTRADO` sem criar tarefa; o título aceita 120 caracteres e rejeita 121.
+- Limitações conhecidas: os dados ficam em memória e se perdem ao reiniciar o servidor (verificado). Não há banco integrado nesta versão, e os testes não cobrem Prisma/PostgreSQL nem o deploy.
+- Exemplos para a demonstração: `docs/EXEMPLOS_DEMONSTRACAO.md`.
 
 ## Etapa 5 — Deploy e conclusão (a preencher)
 
